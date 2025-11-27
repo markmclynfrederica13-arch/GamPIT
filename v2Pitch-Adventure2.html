@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pitch Adventure - Musical Open World</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            /* Prevent touch highlights on elements */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98D8C8 100%);
+            /* Prevent scrolling on mobile */
+            touch-action: none; 
+        }
+
+        /* Welcome Screen */
+        #welcomeScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .welcome-box {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            text-align: center;
+            /* Increased max-width for better use of space on tablets/larger phones */
+            max-width: 90%; 
+            width: 450px; 
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        /* Added media query for small screens */
+        @media (max-width: 600px) {
+            .welcome-box {
+                padding: 20px;
+                margin: 20px;
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .welcome-box h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .welcome-box p {
+            color: #666;
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .mode-selection {
+            margin: 25px 0;
+        }
+
+        .mode-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .mode-btn.timed {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .mode-btn.free {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .mode-btn:active {
+            transform: scale(0.98); /* Added for better touch feedback */
+        }
+        
+        .mode-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        /* Game Canvas */
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98D8C8 50%, #8FBC8F 100%);
+        }
+
+        /* HUD */
+        #hud {
+            position: fixed;
+            top: 10px; /* Reduced space */
+            left: 10px; /* Reduced space */
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 15px; /* Reduced padding */
+            border-radius: 15px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2); /* Reduced shadow */
+            z-index: 100;
+        }
+
+        #hud h3 {
+            margin: 0 0 5px 0; /* Reduced margin */
+            color: #667eea;
+            font-size: 1.1em; /* Adjusted font size */
+        }
+
+        #hud p {
+            margin: 3px 0; /* Reduced margin */
+            color: #333;
+            font-size: 0.9em; /* Adjusted font size */
+        }
+
+        /* Instructions */
+        #instructions {
+            position: fixed;
+            top: 10px; /* Reduced space */
+            right: 10px; /* Reduced space */
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 15px; /* Reduced padding */
+            border-radius: 15px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2); /* Reduced shadow */
+            max-width: 250px; /* Adjusted max width */
+            z-index: 100;
+        }
+
+        #instructions h3 {
+            margin: 0 0 5px 0; /* Reduced margin */
+            color: #f5576c;
+            font-size: 1.1em; /* Adjusted font size */
+        }
+
+        #currentTask {
+            font-size: 1em; /* Adjusted font size */
+            font-weight: bold;
+            color: #667eea;
+            margin: 5px 0; /* Reduced margin */
+        }
+        
+        /* Timer */
+        #timer {
+            position: fixed;
+            top: 10px; /* Reduced space */
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(245, 87, 108, 0.9);
+            color: white;
+            padding: 10px 20px; /* Adjusted padding */
+            border-radius: 15px;
+            font-size: 1.2em; /* Adjusted font size */
+            font-weight: bold;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2); /* Reduced shadow */
+            z-index: 100;
+            display: none;
+        }
+
+        /* Success Message - kept similar for impact */
+        #successMessage {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            text-align: center;
+            display: none;
+            z-index: 200;
+        }
+
+        #successMessage h2 {
+            color: #4CAF50;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:active {
+            background: #5568d3;
+            transform: scale(0.98); 
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        /* Controls Info - Hidden on mobile, replaced by on-screen joystick */
+        #controls {
+            display: none; /* Hide standard controls info */
+        }
+        
+        /* On-screen Joystick for mobile */
+        #mobileControls {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 150;
+            display: none; /* Show only when game starts */
+        }
+        
+        .joystick-pad {
+            width: 120px;
+            height: 120px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 50%;
+            position: relative;
+        }
+        
+        .joystick-button {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            border: 2px solid rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            user-select: none; /* Prevent text selection */
+            touch-action: none; /* Critical for touch handling */
+        }
+        
+        #up-btn { top: 0; left: 40px; }
+        #down-btn { bottom: 0; left: 40px; }
+        #left-btn { left: 0; top: 40px; }
+        #right-btn { right: 0; top: 40px; }
+        
+        .joystick-button:active {
+            background: #667eea;
+            color: white;
+            border-color: white;
+        }
+        
+        /* Media query to show mobile controls on smaller screens */
+        @media (max-width: 768px) {
+            #mobileControls {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="welcomeScreen">
+        <div class="welcome-box">
+            <h1>🎵 Pitch Adventure 🎵</h1>
+            <p>Explore a magical world and learn about musical pitches!</p>
+            
+            <div class="input-group">
+                <label for="playerName">Your Name:</label>
+                <input type="text" id="playerName" placeholder="Enter your name" required>
+            </div>
+            
+            <div class="input-group">
+                <label for="playerAge">Your Age:</label>
+                <input type="number" id="playerAge" placeholder="Enter your age" min="1" max="100" required>
+            </div>
+            
+            <div class="input-group">
+                <label for="playerClass">Your Class:</label>
+                <input type="text" id="playerClass" placeholder="Enter your class" required>
+            </div>
+            
+            <div class="mode-selection">
+                <h3>Choose Your Mode:</h3>
+                <button class="mode-btn timed" onclick="startGame('timed')">
+                    ⏱️ Timed Challenge<br>
+                    <small>Complete tasks before time runs out!</small>
+                </button>
+                <button class="mode-btn free" onclick="startGame('free')">
+                    🌟 Free Exploration<br>
+                    <small>Explore at your own pace!</small>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="hud">
+        <h3>Player Info</h3>
+        <p><strong>Name:</strong> <span id="hudName"></span></p>
+        <p><strong>Score:</strong> <span id="hudScore">0</span></p>
+        <p><strong>Pitches Found:</strong> <span id="hudPitches">0/5</span></p>
+    </div>
+
+    <div id="instructions">
+        <h3>Current Task</h3>
+        <div id="currentTask">Explore the world!</div>
+        <p style="margin-top: 10px; font-size: 12px; color: #666;">
+            Find the location that matches the pitch!
+        </p>
+    </div>
+
+    <div id="timer">Time: <span id="timeLeft">60</span>s</div>
+
+    <div id="mobileControls">
+        <div class="joystick-pad">
+            <div id="up-btn" class="joystick-button">⬆️</div>
+            <div id="down-btn" class="joystick-button">⬇️</div>
+            <div id="left-btn" class="joystick-button">⬅️</div>
+            <div id="right-btn" class="joystick-button">➡️</div>
+        </div>
+    </div>
+
+    <div id="controls">
+        <strong>Controls:</strong> Arrow Keys or WASD to move
+    </div>
+
+    <div id="successMessage">
+        <h2>🎉 Congratulations! 🎉</h2>
+        <p id="successText"></p>
+        <button class="btn btn-primary" onclick="location.reload()">Play Again</button>
+    </div>
+
+    <script>
+        // Game Variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Use a function to set canvas size, called on load and resize
+        function setCanvasSize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            // Re-center player on resize if not mid-game, or just clamp position
+            if (player.x !== 0 && player.y !== 0) {
+                 player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+                 player.y = Math.max(0, Math.min(canvas.height - player.height, player.y));
+            }
+        }
+        setCanvasSize();
+
+
+        let gameMode = '';
+        let playerInfo = {
+            name: '',
+            age: 0,
+            class: ''
+        };
+
+        // Audio Context for playing pitches
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        // Pitch frequencies (C4 to G4)
+        const pitches = {
+            'C': { freq: 261.63, name: 'C (Do)', color: '#FF6B6B' },
+            'D': { freq: 293.66, name: 'D (Re)', color: '#FFA500' },
+            'E': { freq: 329.63, name: 'E (Mi)', color: '#FFD700' },
+            'F': { freq: 349.23, name: 'F (Fa)', color: '#90EE90' },
+            'G': { freq: 392.00, name: 'G (Sol)', color: '#87CEEB' }
+        };
+
+        // Game state
+        let player = {
+            x: canvas.width / 2,
+            y: canvas.height - 100,
+            width: 40,
+            height: 40,
+            speed: 5,
+            color: '#FF1493'
+        };
+
+        let locations = [];
+        let currentTarget = null;
+        let score = 0;
+        let pitchesFound = 0;
+        let timeLeft = 60;
+        let timerInterval = null;
+        let keys = {}; // Keyboard state
+        let touchKeys = {}; // Touch/Joystick state (for mobile)
+
+        // Initialize locations
+        function initLocations() {
+            const pitchArray = ['C', 'D', 'E', 'F', 'G'];
+            const spacing = canvas.width / 6;
+            
+            locations = []; // Reset locations on init
+            
+            pitchArray.forEach((pitch, index) => {
+                const heightFactor = index / 4; // 0 to 1
+                const y = canvas.height - 100 - (heightFactor * (canvas.height - 300));
+                
+                locations.push({
+                    pitch: pitch,
+                    x: spacing * (index + 1),
+                    y: y,
+                    width: 80,
+                    height: 80,
+                    found: false,
+                    ...pitches[pitch]
+                });
+            });
+        }
+
+        // Start game
+        function startGame(mode) {
+            const name = document.getElementById('playerName').value.trim();
+            const age = document.getElementById('playerAge').value;
+            const playerClass = document.getElementById('playerClass').value.trim();
+
+            if (!name || !age || !playerClass) {
+                alert('Please fill in all fields!');
+                return;
+            }
+
+            playerInfo = { name, age, class: playerClass };
+            gameMode = mode;
+
+            document.getElementById('welcomeScreen').style.display = 'none';
+            document.getElementById('hudName').textContent = name;
+
+            // Ensure audio context is resumed for mobile play
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+
+            if (mode === 'timed') {
+                document.getElementById('timer').style.display = 'block';
+                startTimer();
+            }
+
+            // Re-initialize locations after canvas size is set and confirmed
+            initLocations(); 
+            setNewTarget();
+            gameLoop();
+        }
+
+        // Timer
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timeLeft').textContent = timeLeft;
+
+                if (timeLeft <= 0) {
+                    endGame(false);
+                }
+            }, 1000);
+        }
+
+        // Set new target
+        function setNewTarget() {
+            const unvisited = locations.filter(loc => !loc.found);
+            if (unvisited.length === 0) {
+                endGame(true);
+                return;
+            }
+
+            currentTarget = unvisited[Math.floor(Math.random() * unvisited.length)];
+            
+            if (gameMode === 'timed') {
+                document.getElementById('currentTask').innerHTML = 
+                    `Find pitch: <strong>${currentTarget.name}</strong>`;
+            } else {
+                document.getElementById('currentTask').innerHTML = 
+                    `Explore and find: <strong>${currentTarget.name}</strong>`;
+            }
+        }
+
+        // Play pitch sound
+        function playPitch(frequency, duration = 0.5) {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = frequency;
+            oscillator.type = 'sine';
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        // Check collision
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                    rect1.x + rect1.width > rect2.x &&
+                    rect1.y < rect2.y + rect2.height &&
+                    rect1.y + rect1.height > rect2.y;
+        }
+
+        // Update game
+        function update() {
+            // Player movement: combine keyboard and touch controls
+            
+            // Left movement check
+            if (keys['ArrowLeft'] || keys['a'] || keys['A'] || touchKeys['left']) player.x -= player.speed;
+            
+            // Right movement check
+            if (keys['ArrowRight'] || keys['d'] || keys['D'] || touchKeys['right']) player.x += player.speed;
+            
+            // Up movement check
+            if (keys['ArrowUp'] || keys['w'] || keys['W'] || touchKeys['up']) player.y -= player.speed;
+            
+            // Down movement check
+            if (keys['ArrowDown'] || keys['s'] || keys['S'] || touchKeys['down']) player.y += player.speed;
+
+            // Keep player in bounds
+            player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+            player.y = Math.max(0, Math.min(canvas.height - player.height, player.y));
+
+            // Check collisions with locations
+            locations.forEach(location => {
+                // Adjust collision check for player center
+                const playerRect = {
+                    x: player.x,
+                    y: player.y,
+                    width: player.width,
+                    height: player.height
+                };
+                
+                // Adjust collision check for location marker (the circle)
+                const locationRect = {
+                    x: location.x + 20 - 30, // center x - radius
+                    y: location.y + 20 - 30, // center y - radius
+                    width: 60, // diameter
+                    height: 60 // diameter
+                };
+                
+                if (checkCollision(playerRect, locationRect)) {
+                    if (location === currentTarget && !location.found) {
+                        location.found = true;
+                        pitchesFound++;
+                        score += 100;
+                        
+                        playPitch(location.freq);
+                        
+                        document.getElementById('hudScore').textContent = score;
+                        document.getElementById('hudPitches').textContent = `${pitchesFound}/5`;
+                        
+                        setTimeout(() => setNewTarget(), 500);
+                    }
+                }
+            });
+        }
+
+        // Draw game - (No changes needed here for mobile play, only for visual appearance)
+        function draw() {
+            // ... (drawing logic is unchanged)
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw background elements
+            drawBackground();
+
+            // Draw locations
+            locations.forEach(location => {
+                // Platform/ground
+                ctx.fillStyle = location.found ? '#cccccc' : location.color;
+                // Location x, y are top-left of the 80x80 area, platform is wider
+                ctx.fillRect(location.x - 40, location.y + 40, 120, 20);
+
+                // Location marker (circle is centered at location.x+20, location.y+20)
+                ctx.fillStyle = location.found ? '#888888' : location.color;
+                ctx.beginPath();
+                ctx.arc(location.x + 20, location.y + 20, 30, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Pitch label
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 20px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(location.pitch, location.x + 20, location.y + 28);
+
+                // Glow effect for current target
+                if (location === currentTarget && !location.found) {
+                    ctx.strokeStyle = 'yellow';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(location.x + 20, location.y + 20, 35, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            });
+
+            // Draw player (circle is centered at player.x+20, player.y+20)
+            ctx.fillStyle = player.color;
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2, player.y + player.height/2, player.width/2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Player face
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            // Eyes
+            ctx.arc(player.x + 15, player.y + 15, 3, 0, Math.PI * 2);
+            ctx.arc(player.x + 25, player.y + 15, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Mouth
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(player.x + 20, player.y + 25, 8, 0, Math.PI);
+            ctx.stroke();
+        }
+
+        // Draw background - (No changes needed here for mobile play)
+        function drawBackground() {
+            // Ground
+            ctx.fillStyle = '#8FBC8F';
+            ctx.fillRect(0, canvas.height - 80, canvas.width, 80);
+
+            // Trees
+            for (let i = 0; i < 5; i++) {
+                const x = (i + 0.5) * (canvas.width / 5);
+                const y = canvas.height - 150;
+                
+                // Trunk
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(x - 10, y, 20, 70);
+                
+                // Leaves
+                ctx.fillStyle = '#228B22';
+                ctx.beginPath();
+                ctx.arc(x, y, 30, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Clouds
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.beginPath();
+            ctx.arc(100, 80, 30, 0, Math.PI * 2);
+            ctx.arc(140, 80, 40, 0, Math.PI * 2);
+            ctx.arc(180, 80, 30, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(canvas.width - 200, 120, 35, 0, Math.PI * 2);
+            ctx.arc(canvas.width - 160, 120, 45, 0, Math.PI * 2);
+            ctx.arc(canvas.width - 120, 120, 35, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (document.getElementById('welcomeScreen').style.display === 'none' && document.getElementById('successMessage').style.display === 'none') {
+                 update();
+                 draw();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        // End game
+        function endGame(success) {
+            if (timerInterval) clearInterval(timerInterval);
+            
+            // Clear all touch keys when game ends
+            touchKeys = {}; 
+            
+            const successDiv = document.getElementById('successMessage');
+            const successText = document.getElementById('successText');
+
+            if (success) {
+                successText.innerHTML = `
+                    <strong>${playerInfo.name}</strong>, you found all the pitches!<br>
+                    <strong>Final Score:</strong> ${score}<br>
+                    <strong>Time:</strong> ${gameMode === 'timed' ? `${60 - timeLeft} seconds` : 'Free exploration'}
+                `;
+            } else {
+                successText.innerHTML = `
+                    Time's up, <strong>${playerInfo.name}</strong>!<br>
+                    <strong>Score:</strong> ${score}<br>
+                    <strong>Pitches Found:</strong> ${pitchesFound}/5<br>
+                    Try again!
+                `;
+            }
+
+            successDiv.style.display = 'block';
+        }
+
+        // --- NEW TOUCH CONTROL LOGIC ---
+        
+        // Helper function to map button ID to direction
+        function getDirection(id) {
+            switch (id) {
+                case 'up-btn': return 'up';
+                case 'down-btn': return 'down';
+                case 'left-btn': return 'left';
+                case 'right-btn': return 'right';
+                default: return null;
+            }
+        }
+        
+        // Touch Start/Mouse Down handler
+        function handleStart(e) {
+            e.preventDefault(); // Prevent scrolling/zoom on touch
+            const target = e.target;
+            const direction = getDirection(target.id);
+            if (direction) {
+                touchKeys[direction] = true;
+            }
+        }
+        
+        // Touch End/Mouse Up handler
+        function handleEnd(e) {
+            e.preventDefault(); 
+            // Clear all directions. Simple touch buttons don't need complex multi-touch tracking
+            // We iterate through all possible directions because a touchEnd might not specifically target 
+            // the button that was pressed, especially if it was a touchcancel or a multi-touch end.
+            ['up', 'down', 'left', 'right'].forEach(dir => {
+                touchKeys[dir] = false;
+            });
+        }
+        
+        // Attach event listeners to joystick buttons
+        const mobileControls = document.getElementById('mobileControls');
+        if (mobileControls) {
+            const buttons = mobileControls.querySelectorAll('.joystick-button');
+            buttons.forEach(button => {
+                // Touch events for mobile
+                button.addEventListener('touchstart', handleStart, { passive: false });
+                button.addEventListener('touchend', handleEnd, { passive: false });
+                button.addEventListener('touchcancel', handleEnd, { passive: false });
+                
+                // Mouse events for desktop/hybrid devices
+                button.addEventListener('mousedown', handleStart, { passive: false });
+                button.addEventListener('mouseup', handleEnd, { passive: false });
+                button.addEventListener('mouseleave', handleEnd, { passive: false }); // Stop if mouse leaves button
+            });
+        }
+        
+        // --- EXISTING KEYBOARD CONTROL LOGIC ---
+
+        // Keyboard controls
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        // Resize canvas
+        window.addEventListener('resize', () => {
+            setCanvasSize();
+            // Re-initialize locations to adjust their positions relative to new canvas size
+            if(locations.length > 0) {
+                initLocations();
+            }
+        });
+        
+        // Initial call to start the loop
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
